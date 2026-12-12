@@ -1,0 +1,20 @@
+[Unit]
+Description=PortableDex Standalone Telegram Trading Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/portabledex
+Environment=HERMES_HOME=/root/portabledex
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONNOUSERSITE=1
+ExecStart=/root/portabledex/.venv/bin/python -u /root/portabledex/portabledex_bot.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=180
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
