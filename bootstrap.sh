@@ -49,6 +49,36 @@ fi
 
 ENV_HASH=$(sha256sum .env | awk '{print $1}')
 
+echo "=== Checking memory and swap ==="
+
+RAM_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+SWAP_KB=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+FREE_KB=$(df -Pk / | awk 'NR==2 {print $4}')
+
+if [ "$RAM_KB" -lt 2097152 ] && [ "$SWAP_KB" -lt 2097152 ]; then
+    if [ -e /swapfile ] || [ -L /swapfile ]; then
+        echo "Existing /swapfile detected; leaving it unchanged."
+    elif [ "$FREE_KB" -lt 4194304 ]; then
+        echo "ERROR: Insufficient disk space for automatic swap creation."
+        exit 1
+    else
+        echo "Low-memory server detected. Creating 2 GB swap."
+        fallocate -l 2G /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+
+        grep -q '^/swapfile ' /etc/fstab || \\
+            echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+        echo "PASS: Permanent 2 GB swap enabled."
+    fi
+else
+    echo "PASS: Sufficient RAM or swap available."
+fi
+
+free -h
+
 echo "=== Installing system prerequisites ==="
 
 export DEBIAN_FRONTEND=noninteractive
